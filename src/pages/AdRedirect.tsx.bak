@@ -1,0 +1,354 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+
+
+export default function AdRedirect() {
+
+
+  const { code } = useParams();
+
+
+  const [seconds, setSeconds] = useState(12);
+  const [linkType, setLinkType] = useState("normal");
+  const [step, setStep] = useState(1);
+
+
+
+  // GET LINK TYPE
+  useEffect(() => {
+
+
+    const fetchLink = async()=>{
+
+
+      try {
+
+
+        const res = await fetch(
+          `http://localhost:5000/api/url/resolve/${code}`
+        );
+
+
+        const data = await res.json();
+
+
+
+        if(data.success){
+
+
+          setLinkType(
+            data.linkType || "normal"
+          );
+
+
+
+          if(data.linkType === "premium"){
+
+            setSeconds(15);
+
+          }else{
+
+            setSeconds(12);
+
+          }
+
+
+        }
+
+
+
+      }catch(err){
+
+        console.error(
+          "Resolve error:",
+          err
+        );
+
+      }
+
+
+    };
+
+
+
+    fetchLink();
+
+
+  },[code]);
+
+
+
+
+
+
+
+  // COUNTDOWN FLOW
+useEffect(() => {
+
+  if(seconds <= 0){
+    return;
+  }
+
+
+  const timer = setTimeout(() => {
+
+    setSeconds(prev => prev - 1);
+
+
+  },1000);
+
+
+
+  return () => clearTimeout(timer);
+
+
+},[seconds]);
+
+
+
+
+
+// PAGE CHANGE WHEN TIMER FINISHES
+
+useEffect(() => {
+
+
+  if(seconds !== 0){
+    return;
+  }
+
+
+
+  if(step === 1){
+
+    setStep(2);
+
+    setSeconds(
+      linkType === "premium"
+      ? 13
+      : 10
+    );
+
+
+  }else if(step === 2){
+
+
+    setStep(3);
+
+    setSeconds(
+      linkType === "premium"
+      ? 25
+      : 15
+    );
+
+
+  }
+
+
+},[seconds,step,linkType]);
+
+
+
+
+
+
+
+  // GET ORIGINAL LINK
+  const handleContinue = async()=>{
+
+
+    try{
+
+
+      const res = await fetch(
+        `http://localhost:5000/api/url/resolve/${code}`
+      );
+
+
+      const data = await res.json();
+
+
+
+      if(data.success){
+
+
+        window.location.href =
+          data.originalUrl;
+
+
+      }else{
+
+
+        alert(
+          "Link not found"
+        );
+
+
+      }
+
+
+
+    }catch(err){
+
+
+      console.error(err);
+
+
+      alert(
+        "Something went wrong"
+      );
+
+
+    }
+
+
+  };
+
+
+
+
+
+
+
+
+  return (
+
+    <div className="min-h-screen bg-[#050505] flex items-center justify-center p-6">
+
+
+      <div className="w-full max-w-2xl rounded-3xl border border-white/10 bg-slate-900/80 p-8 text-center text-white">
+
+
+
+        <h1 className="text-4xl font-bold">
+          Just To Earn
+        </h1>
+
+
+
+        <p className="mt-3 text-white/60">
+          Please wait while we prepare your destination.
+        </p>
+
+
+
+
+
+        <div className="mt-6 text-purple-400 text-xl font-bold">
+
+          {linkType === "premium"
+            ? "Premium Link"
+            : "Normal Link"
+          }
+
+        </div>
+
+
+
+
+        <div className="mt-4 text-2xl font-semibold">
+
+          Page {step}
+
+        </div>
+
+
+
+
+
+        <div className="my-10 rounded-2xl border border-dashed border-white/20 p-10">
+
+
+          <p className="text-lg">
+
+            Monetag Advertisement Area
+
+          </p>
+
+
+
+          <p className="mt-2 text-white/50 text-sm">
+
+            Advertisement {step}
+
+          </p>
+
+
+        </div>
+
+
+
+
+
+
+
+        {seconds > 0 ? (
+
+
+          <>
+
+
+            <div className="text-6xl font-bold text-purple-400">
+
+              {seconds}
+
+            </div>
+
+
+
+            <p className="mt-4 text-white/60">
+
+              Please wait...
+
+            </p>
+
+
+          </>
+
+
+
+        ) : step < 3 ? (
+
+
+
+          <div className="text-green-400 text-xl font-bold">
+
+            Loading Next Page...
+
+          </div>
+
+
+
+        ) : (
+
+
+
+          <button
+
+            onClick={handleContinue}
+
+            className="mt-6 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 px-8 py-4 font-semibold transition hover:scale-105"
+
+          >
+
+            Get Link
+
+          </button>
+
+
+
+        )}
+
+
+
+
+
+      </div>
+
+
+    </div>
+
+  );
+
+
+}
